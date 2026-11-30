@@ -1,7 +1,7 @@
 # T3 Code fork: install main on a laptop
 
 t3-worker's scheduled run (`scheduled-update-worker.md`) starts this chat on the MacBook Pro and
-the MacBook Air twice a day. You run inside the T3 Code desktop app that you update. Install the
+the MacBook Air once a week. You run inside the T3 Code desktop app that you update. Install the
 desktop app from `origin/main`; on the Mac that has `~/code/t3dotgg/t3code-ios-builds/publish.conf`
 (the Air), also build the iOS app and publish it to the SideStore source on t3-worker, from which
 my iPhone and iPad install it (`SETUP-ios.md`).

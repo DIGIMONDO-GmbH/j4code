@@ -2,7 +2,7 @@
 
 You run inside T3 Code on t3-worker, the always-on NixOS mini PC that drives the fork. Its T3 Code
 server is `t3code.service`, built from `origin/main` by `t3code-fork-update.service`
-(nix-fleet, `nix/modules/t3code-fork.nix`). This task runs at 12:00 and 20:00. Each run:
+(nix-fleet, `nix/modules/t3code-fork.nix`). This task runs once a week, on Sundays at 20:00. Each run:
 reports the Pipelines discussion news, rebases the feature branches and rebuilds `main`, asks the
 MacBook Pro and the MacBook Air to install it (the Air also publishes the iOS app for the iPhone
 and iPad), and updates this host.
@@ -99,8 +99,10 @@ One short line each:
   analytics/telemetry, relay tracing, mobile observability, build public config).
 - **Rebase**: per feature branch: rebased and pushed (new short SHA), unchanged, dropped (why,
   and the `refs/wip/...` ref it was saved under) or parked. For rebased ones, conflicts and how
-  you resolved them, fixes you committed and check results. Say whether upstream PR #27253
-  landed or got new commits, and the state of #35921, #35923, #35924 and #35925 (multi-repo).
+  you resolved them, fixes you committed and check results. Give the state of #35921, #35923, #35924 and #35925
+  (multi-repo).
+- **Work branches**: the branches on `origin` other than the fork's own (see `rebuild-main.md`),
+  or "none".
 - **Main**: unchanged at `<sha>`, pushed `<sha>` with which feature branches, or why it was
   skipped or failed. Put a feature that the previous `main` had and this one lacks first in the
   report: the machines lose it on their next install.

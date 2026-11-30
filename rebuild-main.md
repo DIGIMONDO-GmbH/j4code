@@ -1,6 +1,6 @@
 # T3 Code fork: rebase the feature branches and rebuild main
 
-Run by t3-worker (`scheduled-update-worker.md`) twice a day. It is the only machine that rebases
+Run by t3-worker (`scheduled-update-worker.md`) once a week, on Sundays at 20:00. It is the only machine that rebases
 and pushes; the laptops only install what it pushed. Never open a pull request against
 `pingdotgg/t3code`, never post to the discussion, never push to `upstream`.
 
@@ -19,6 +19,12 @@ run: it is left out, kept unchanged, and named in the report.
 
 ## Branches
 
+The fork consists of exactly these branches on `origin`: `main` (rebuilt from the table below),
+`fork-tools` (these instructions and the build scripts) and the feature branches in the table.
+Every other branch on `origin` is a short-lived work branch: an agent pushes it, its work lands in
+one of the feature branches, and Jan deletes it. Never rebase, merge into `main` or delete a work
+branch in this run; list the ones still on `origin` by name in the report.
+
 In stack order. Each branch is rebased onto the last branch before it that made it into this run
 (the first onto `upstream/main`), so a branch that drops out does not drag the later ones with it.
 
@@ -26,7 +32,7 @@ In stack order. Each branch is rebased onto the last branch before it that made 
 | --- | -------------------------- | ------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | 1   | `feat/pipelines`           | -                   | active | Pipelines. Proposed upstream in discussion `pingdotgg/t3code#26694`, so it must keep working on its own.                                                                                         |
 | 2   | `feat/linear`              | pipelines           | active | Linear on upstream's Issues: project/milestone drill-down and Start chat / Run pipeline from an issue.                                                                                           |
-| 3   | `feat/host-capacity`       | -                   | active | Host capacity. First commit ports upstream PR `pingdotgg/t3code#27253` (memory pressure warnings); later commits cap concurrent turns per machine.                                              |
+| 3   | `feat/host-capacity`       | -                   | active | Host capacity: admits new turns only while the machine has headroom, and shows waiting turns as Queued. Upstream ships the memory and load warnings themselves (#44713, #44714).         |
 | 4   | `feat/multi-repo-projects` | pipelines           | active | Multi-repo projects: upstream's open PR series #35921, #35923, #35924, #35925 (one commit each), their schema moved into `MultiRepoSchema.ts`, plus Pipelines glue and a desktop SSH-agent fix. |
 | 5   | `feat/no-telemetry`        | -                   | active | Tracking-free fork: no product analytics, relay tracing or mobile crash reports, and builds without T3 Connect (relay, Clerk sign-in, hosted tracing). Machines connect over Tailscale. |
 
@@ -93,12 +99,6 @@ text. The fork adds MCP tools, so after a rebase it is often wrong; when
       `fork`, and save it as `refs/wip/<YYYY-MM-DD>/<B with / replaced by ->`
       (`git update-ref ... "$old"`). `base` stays as it was. Note the reason and go on with the
       next branch. Never push a dropped branch.
-
-   Upstream PRs the branches port: if upstream `main` now contains #27253, the rebase drops or
-   empties host-capacity's first commit; if upstream changed it, prefer upstream's version, keep
-   the cap commits, and report that #27253 landed. While it is open, check whether its head moved
-   (`gh pr view 27253 --repo pingdotgg/t3code --json headRefOid,updatedAt`) and mention new
-   commits; do not port them automatically.
 
    Pipelines also carries a fix for an upstream bug in Claude's background-task roster
    (`fix(claude): a finished background task no longer blocks the wake turn`, in

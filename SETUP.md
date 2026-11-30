@@ -2,7 +2,7 @@
 
 Set up this Mac to run my T3 Code fork desktop app. This branch (`fork-tools`) holds the files.
 The app is built from `main` (upstream plus the fork's feature branches), which t3-worker rebuilds
-twice a day (`scheduled-update-worker.md`). After each rebuild, t3-worker starts a chat on every
+once a week, on Sundays (`scheduled-update-worker.md`). After each rebuild, t3-worker starts a chat on every
 Mac in its table that installs `main` (`install-laptop.md`). Work locally on this machine.
 
 Rules:
