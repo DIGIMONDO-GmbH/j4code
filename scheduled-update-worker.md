@@ -17,7 +17,7 @@ copy on this host.
 Paths:
 
 - Fork checkout: `~/code/t3dotgg/t3code`, kept on branch `main`. Remotes: `origin` is
-  `https://github.com/jappyjan/t3code.git`, `upstream` is `https://github.com/pingdotgg/t3code.git`.
+  `https://github.com/DIGIMONDO-GmbH/t3code.git`, `upstream` is `https://github.com/pingdotgg/t3code.git`.
 - State: `~/code/t3dotgg/t3code-fork-state/` (`discussion-last-check`).
 - This host's install: `~/.t3/fork/install-status`, `~/.t3/fork/current` (a link to the running build).
 

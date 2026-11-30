@@ -5,9 +5,9 @@ and pushes; the laptops only install what it pushed. Never open a pull request a
 `pingdotgg/t3code`, never post to the discussion, never push to `upstream`.
 
 Paths: fork checkout `~/code/t3dotgg/t3code`, kept on branch `main`. Remotes: `origin` is
-`jappyjan/t3code`, `upstream` is `pingdotgg/t3code`.
+`DIGIMONDO-GmbH/t3code`, `upstream` is `pingdotgg/t3code`.
 
-Push as `jappyjan` over SSH: `git push git@github.com:jappyjan/t3code.git <refs>`
+Push as `jappyjan` over SSH: `git push git@github.com:DIGIMONDO-GmbH/t3code.git <refs>`
 (use `--force-with-lease=<branch>:<expected sha>` for each force-pushed ref). On this host the
 SSH key authenticates as `jappyjan` (`ssh -T git@github.com` says so). Do not push over HTTPS
 with the `gh` token: it lacks the `workflow` scope, and GitHub rejects every push that brings in
