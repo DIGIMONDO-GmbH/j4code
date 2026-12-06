@@ -46,14 +46,15 @@ Mention maintainer activity first. Then write the newest timestamp you saw to
 
 `git fetch origin fork-tools`, read `git show origin/fork-tools:rebuild-main.md`, and follow it in
 the fork checkout. It first rebases, checks and pushes each feature branch on its own, then
-rebuilds `main` from the ones that made it. A branch that fails is left out and saved unchanged;
-the run goes on with the rest. Note per branch whether it was rebased and pushed, unchanged,
-dropped (and why) or parked, and whether `main` was pushed, unchanged or skipped, with the short
-SHA of `origin/main` afterwards.
+rebuilds `main` from all of them. If any active branch cannot be rebased, checked or pushed, the
+run FAILS: it saves that branch's work, leaves `origin/main` unchanged, never leaves a feature out
+of `main`, and skips sections 3 and 4 below. Start the report with `FAILED: <branch>, <why>` and
+stop after section 5. Note per branch whether it was rebased and pushed, unchanged or parked, and
+whether `main` was pushed or unchanged, with the short SHA of `origin/main` afterwards.
 
 ## 3. Ask the laptops to install
 
-Every run, whatever section 2 found: a laptop may have been off last time, or an install or iOS
+Every run where section 2 did not fail: a laptop may have been off last time, or an install or iOS
 publish may have failed. A laptop that is already current finishes in a few steps.
 
 Launch one chat on each laptop with the T3 tool `t3_thread_launch`. Do not wait for them.
@@ -78,7 +79,7 @@ report and go on. The next run tries again.
 
 ## 4. Update this host
 
-Last, right before the report: `systemctl start --no-block t3code-fork-update`. In the
+Last, right before the report, only if section 2 did not fail: `systemctl start --no-block t3code-fork-update`. In the
 background it builds `origin/main` if this host does not run it yet (about 15 minutes), then
 restarts `t3code.service` at once, which ends this chat if it is still running, and rolls back if
 the new build does not stay up. Read `~/.t3/fork/install-status` first: it holds the previous
@@ -97,15 +98,13 @@ One short line each:
   actions, provider adapters, mobile review/Git; host capacity: resource telemetry/HostResources,
   agent scope, run admission and the run queue, settings, sidebar, mobile home; no-telemetry:
   analytics/telemetry, relay tracing, mobile observability, build public config).
-- **Rebase**: per feature branch: rebased and pushed (new short SHA), unchanged, dropped (why,
-  and the `refs/wip/...` ref it was saved under) or parked. For rebased ones, conflicts and how
+- **Rebase**: per feature branch: rebased and pushed (new short SHA), unchanged, failed (why,
+  and the `refs/wip/...` ref its work was saved under) or parked. For rebased ones, conflicts and how
   you resolved them, fixes you committed and check results. Give the state of #35921, #35923, #35924 and #35925
   (multi-repo).
 - **Work branches**: the branches on `origin` other than the fork's own (see `rebuild-main.md`),
   or "none".
-- **Main**: unchanged at `<sha>`, pushed `<sha>` with which feature branches, or why it was
-  skipped or failed. Put a feature that the previous `main` had and this one lacks first in the
-  report: the machines lose it on their next install.
+- **Main**: unchanged at `<sha>` or pushed `<sha>`. After a failure: "unchanged, run failed".
 - **MacBook Pro** / **MacBook Air**: chat launched (its link), or why the launch failed.
 - **t3-worker**: update started, plus the previous outcome from `install-status`.
 - **iOS source**: `buildVersion` and `date` of the version in

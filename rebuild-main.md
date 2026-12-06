@@ -14,8 +14,10 @@ with the `gh` token: it lacks the `workflow` scope, and GitHub rejects every pus
 upstream commits touching `.github/workflows/`.
 
 The run has two phases. First each feature branch is rebased on its own, checked and pushed.
-Only then is `main` rebuilt from the branches that made it. A branch that fails never stops the
-run: it is left out, kept unchanged, and named in the report.
+Only then is `main` rebuilt from the full stack. `main` always contains every active branch. If
+any active branch cannot be rebased, checked or pushed, the run FAILS (see "Failing the run"):
+it never leaves a feature out, never skips a branch that needs a failed one, and never pushes a
+`main` that is missing a feature the previous `main` had.
 
 ## Branches
 
@@ -25,8 +27,7 @@ Every other branch on `origin` is a short-lived work branch: an agent pushes it,
 one of the feature branches, and Jan deletes it. Never rebase, merge into `main` or delete a work
 branch in this run; list the ones still on `origin` by name in the report.
 
-In stack order. Each branch is rebased onto the last branch before it that made it into this run
-(the first onto `upstream/main`), so a branch that drops out does not drag the later ones with it.
+In stack order. Each branch is rebased onto the branch before it (the first onto `upstream/main`).
 
 | #   | Branch                     | Needs               | Status | What it is                                                                                                                                                                                       |
 | --- | -------------------------- | ------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -36,8 +37,8 @@ In stack order. Each branch is rebased onto the last branch before it that made 
 | 4   | `feat/multi-repo-projects` | pipelines           | active | Multi-repo projects: upstream's open PR series #35921, #35923, #35924, #35925 (one commit each), their schema moved into `MultiRepoSchema.ts`, plus Pipelines glue and a desktop SSH-agent fix. |
 | 5   | `feat/no-telemetry`        | -                   | active | Tracking-free fork: no product analytics, relay tracing or mobile crash reports, and builds without T3 Connect (relay, Clerk sign-in, hosted tracing). Machines connect over Tailscale. |
 
-"Needs" lists the branches whose code it builds on. If one of them dropped out this run, skip the
-branch too (report it as "skipped: needs <branch>").
+"Needs" lists the branches whose code it builds on. Every active branch is rebased onto the one
+before it in this order anyway, so the whole stack stands or falls together.
 
 A **parked** branch (none at the moment) is not rebased or merged at all; leave it exactly as it is and list it in the
 report with its reason. Only Jan parks or unparks a branch, by editing this table.
@@ -47,8 +48,8 @@ report with its reason. Only Jan parks or unparks a branch, by editing this tabl
 Each branch's own commits start at its fork point, kept as the local ref
 `refs/fork-base/<branch>` (for example `refs/fork-base/feat/linear`). It is the commit the
 branch's own commits sit on: the tip of the branch it was last rebased onto. Never derive it from
-`origin/<parent>`, which may already have moved. If a fork-point ref is missing, skip that branch
-and report it; do not guess.
+`origin/<parent>`, which may already have moved. If a fork-point ref is missing, fail the run
+(see "Failing the run"); do not guess.
 
 ## Checks
 
@@ -71,12 +72,12 @@ text. The fork adds MCP tools, so after a rebase it is often wrong; when
    `origin`, so bring each local feature branch up to its `origin` copy: if the local branch does
    not exist yet, create it with `git branch <branch> origin/<branch>`; if it is an ancestor of
    `origin/<branch>`, `git branch -f <branch> origin/<branch>`. If a local branch has commits that
-   `origin` lacks, leave that branch out of this run and report it; never drop its commits.
+   `origin` lacks, fail the run (see "Failing the run"); never drop its commits.
 3. Rebase each active branch, in table order. Keep a variable `base`, starting at `upstream/main`;
-   it is always the tip of the last branch that made it. For each branch `B`:
+   it is always the tip of the previous branch in the table. For each active branch `B`:
    1. Note `old=$(git rev-parse B)` and `fork=$(git rev-parse refs/fork-base/B)`.
    2. If `B` already sits on `base` (`fork` equals `git rev-parse base`), it needs no rebase: it
-      made it unchanged; set `base=B` and go on with the next branch. It still counts as checked
+      is fine as it is; set `base=B` and go on with the next branch. It still counts as checked
       if its tip is the one the last run checked; otherwise run the checks (3.4).
    3. `git rebase --onto base "$fork" B`. This replays only `B`'s own commits.
       Resolve conflicts so upstream's change and the feature both keep working; read the code
@@ -85,20 +86,21 @@ text. The fork adds MCP tools, so after a rebase it is often wrong; when
       (`diff <(git log --format=%s "$fork".."$old" | sort) <(git log --format=%s base..B | sort)`);
       only commits that were empty may be missing.
       If a conflict is beyond a confident fix, or the conflicts are so large that resolving them
-      means rewriting the feature, `git rebase --abort` and drop the branch (3.6).
+      means rewriting the feature, `git rebase --abort` and fail the run (3.6).
    4. Run the checks on `B`. Fix failures caused by `B`'s code on `B`, matching the surrounding
       code, and commit them as `fix(<pipelines|linear|host-capacity|multi-repo>): build on latest
       upstream main`. Failures in an earlier branch's code mean that branch's fix is missing: fix
-      it there only if it is still this run's `base` chain, then rebase `B` again; otherwise drop
-      `B`. If `B` cannot be made green, drop it (3.6).
-   5. `B` made it: `git update-ref refs/fork-base/B <tip of base>` (the commit you rebased onto),
+      it there, then rebase `B` again. If `B` cannot be made green, fail the run (3.6).
+   5. `B` is done: `git update-ref refs/fork-base/B <tip of base>` (the commit you rebased onto),
       push it right away (`--force-with-lease=B:<sha of origin/B>`), and set `base=B`. If the
       lease is rejected, someone pushed to `B` meanwhile: do not force; reset `B` to `old`,
-      restore `refs/fork-base/B` to `fork`, and drop it (3.6) with that reason.
-   6. Dropping `B`: `git checkout main`, `git branch -f B "$old"`, keep `refs/fork-base/B` at
-      `fork`, and save it as `refs/wip/<YYYY-MM-DD>/<B with / replaced by ->`
-      (`git update-ref ... "$old"`). `base` stays as it was. Note the reason and go on with the
-      next branch. Never push a dropped branch.
+      restore `refs/fork-base/B` to `fork`, and fail the run (3.6) with that reason.
+   6. Failing the run (also for the cases named above): `git checkout main`, `git branch -f B
+      "$old"`, keep `refs/fork-base/B` at `fork`, and save the work as
+      `refs/wip/<YYYY-MM-DD>/<B with / replaced by ->` (`git update-ref ... "$old"`; keep a partial
+      port as `<same name>-rebase-attempt`). Stop right here: do not rebase later branches, do not
+      push `main`, do not continue to step 4. Branches already pushed earlier in this run stay as
+      they are. Then see "Failing the run".
 
    Pipelines also carries a fix for an upstream bug in Claude's background-task roster
    (`fix(claude): a finished background task no longer blocks the wake turn`, in
@@ -132,23 +134,31 @@ text. The fork adds MCP tools, so after a rebase it is often wrong; when
    migrations, the fork's `MultiRepoSchema.ts` must yield to them: drop the fork's copy of that DDL
    in the same run so nothing creates the schema twice. While a PR is open and its head moved,
    mention it; do not port new commits automatically.
-4. Rebuild `main` from the branches that made it.
+4. Rebuild `main` from the full stack.
    1. Make sure nobody committed to `main` directly: every commit in `origin/main` must be in
       `upstream/main`, a feature branch, or a ref you saved this run
       (`git log origin/main --not upstream/main <all feature branches> refs/wip/` prints nothing,
       where `refs/wip/` stands for the refs saved under it, e.g. `--glob=refs/wip/*`). If something
       shows up, stop and report it instead of overwriting it.
-   2. The branches that made it form one stack, so `main` is the last of them:
-      `git checkout main && git reset --hard <base>` (with `base` from step 3; `upstream/main` if
-      no branch made it). If that equals `origin/main`, report "main unchanged" and stop here.
+   2. The active branches form one stack, so `main` is the last of them:
+      `git checkout main && git reset --hard <base>` (with `base` from step 3, the tip of the last
+      branch in the table). If that equals `origin/main`, report "main unchanged" and stop here.
    3. Run the checks once more on `main` (skip this when `main` equals the last branch you just
       checked, which is the usual case).
    4. Push `main` with `--force-with-lease=main:<sha of origin/main>`. If the lease is rejected,
       fetch and report it; do not force.
 
-   Note whether this run pushed a new `main`, its short SHA, and which feature branches are in it.
-   A branch that was in the previous `main` but not in this one is a feature the machines lose on
-   their next install: say so at the top of the report.
+   Note whether this run pushed a new `main` and its short SHA. Before pushing, check that every
+   feature the previous `main` had is in the new one (`git log origin/main --not <new main>`
+   shows nothing but rewritten branch commits). If not, that is a failure: do not push.
+
+## Failing the run
+
+A failed run is an error, not a degraded success. It leaves `origin/main` exactly as it was, so no
+machine installs something with features missing. Skip the laptop installs and the host update
+(`scheduled-update-worker.md` sections 3 and 4), and make the report's first line
+`FAILED: <branch> <what failed>` followed by where the saved work is (the `refs/wip/...` ref) and
+what a human or agent has to do next. Do not end the run as if it had succeeded.
 
 ## Schema rule
 
