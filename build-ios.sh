@@ -76,8 +76,17 @@ fi
 workspace="$(find ios -maxdepth 1 -name '*.xcworkspace' | head -1)"
 [[ -n "$workspace" ]] || fail "expo prebuild made no Xcode workspace"
 scheme="$(basename "$workspace" .xcworkspace)"
-# The build number tells installed builds apart, and SideStore offers a build as an update by it.
+# The build number tells installed builds apart; the marketing version below is what SideStore compares.
 /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $stamp" "ios/$scheme/Info.plist"
+# SideStore compares the marketing version, not the build number, so every build gets its own:
+# <major.minor.patch>.<stamp without the dot>, e.g. 2.5.0.202612062332.
+ver="$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "ios/$scheme/Info.plist")"
+if [[ "$ver" == *'$('* ]]; then
+  ver="$(grep -m1 MARKETING_VERSION "ios/$scheme.xcodeproj/project.pbxproj" | sed 's/.*= *\([0-9.]*\).*/\1/')"
+fi
+ver="$(echo "$ver" | cut -d. -f1-3)"
+[[ "$ver" =~ ^[0-9]+(\.[0-9]+){0,2}$ ]] || fail "cannot read the app's marketing version ($ver)"
+/usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $ver.${stamp//./}" "ios/$scheme/Info.plist"
 
 # Unsigned: no entitlements are embedded either. SideStore signs with the entitlements of its own
 # free-team profile, which leaves out what such a team cannot have (App Groups, push, Apple sign-in).
