@@ -3,8 +3,9 @@
 #
 #   install-desktop.sh [--detach] <path/to/T3 Code (Nightly).app>
 #
-# --detach  re-runs itself in the background, detached from the caller. Use it from inside
-#           T3 Code: quitting the app ends every agent running in it, including the caller.
+# --detach  re-runs itself as a one-time launchd job and returns at once. Use it from inside
+#           T3 Code: quitting the app ends every process it started, and a nohup'd child of an
+#           agent is still one of them, so the install must not run under the app at all.
 #
 # Steps: give the caller a minute to finish its turn, quit T3 Code (running agents are stopped, not
 # waited for), back up the state database, swap the app (the previous one is kept for rollback),
@@ -38,9 +39,22 @@ new_app="$(cd "$(dirname "$new_app")" && pwd)/$(basename "$new_app")"
 mkdir -p "$BUILDS"
 
 if [[ $detach -eq 1 ]]; then
-  nohup "$0" "$new_app" >>"$LOG" 2>&1 </dev/null &
-  disown
-  echo "Install running detached (pid $!); log: $LOG"
+  # Each install gets its own job; the script itself settles which of two concurrent runs wins.
+  label="com.t3fork.install-desktop.$(date +%Y%m%d%H%M%S).$$"
+  plist="$BUILDS/$label.plist"
+  self="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
+  domain="gui/$(id -u)"
+  # The job deletes its plist and unloads itself when the install ends, so it never runs again.
+  plutil -create xml1 "$plist"
+  plutil -insert Label -string "$label" "$plist"
+  plutil -insert RunAtLoad -bool true "$plist"
+  plutil -insert ProgramArguments -array "$plist"
+  for arg in /bin/bash -c "\"\$1\" \"\$2\" >>\"\$3\" 2>&1; rm -f \"\$4\"; launchctl bootout $domain/$label" \
+    install-desktop "$self" "$new_app" "$LOG" "$plist"; do
+    plutil -insert ProgramArguments -string "$arg" -append "$plist"
+  done
+  launchctl bootstrap "$domain" "$plist"
+  echo "Install queued as launchd job $label; log: $LOG"
   exit 0
 fi
 
