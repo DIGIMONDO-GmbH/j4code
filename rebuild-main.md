@@ -1,17 +1,16 @@
 # T3 Code fork: rebase the feature branches and rebuild main
 
-Run by t3-worker (`scheduled-update-worker.md`) once a week, on Sundays at 20:00. It is the only machine that rebases
-and pushes; the laptops only install what it pushed. Never open a pull request against
-`pingdotgg/t3code`, never post to the discussion, never push to `upstream`.
+Run unattended by Claude Code in GitHub Actions (`.github/workflows/fork-update.yml` on `main`,
+from `feat/j3-releases`) every Sunday at 19:00 UTC, or by hand with
+`gh workflow run fork-update.yml -R DIGIMONDO-GmbH/t3code`. It is the only thing that rebases and
+pushes. Never open a pull request against `pingdotgg/t3code`, never post to its discussions, never
+push to `upstream`.
 
-Paths: fork checkout `~/code/t3dotgg/t3code`, kept on branch `main`. Remotes: `origin` is
-`DIGIMONDO-GmbH/t3code`, `upstream` is `pingdotgg/t3code`.
-
-Push as `jappyjan` over SSH: `git push git@github.com:DIGIMONDO-GmbH/t3code.git <refs>`
-(use `--force-with-lease=<branch>:<expected sha>` for each force-pushed ref). On this host the
-SSH key authenticates as `jappyjan` (`ssh -T git@github.com` says so). Do not push over HTTPS
-with the `gh` token: it lacks the `workflow` scope, and GitHub rejects every push that brings in
-upstream commits touching `.github/workflows/`.
+The workflow starts you in a fresh clone on `main`. `origin` is `DIGIMONDO-GmbH/t3code`, already
+authenticated with a token that may push `.github/workflows/` changes; push with plain
+`git push origin <refs>` (use `--force-with-lease=<branch>:<expected sha>` for each force-pushed
+branch). `upstream` is `pingdotgg/t3code`. Every `origin` branch and every `refs/fork-base/*` ref
+is fetched. Nobody can answer questions during the run: decide, or fail the run.
 
 The run has two phases. First each feature branch is rebased on its own, checked and pushed.
 Only then is `main` rebuilt from the full stack. `main` always contains every active branch. If
@@ -36,6 +35,7 @@ In stack order. Each branch is rebased onto the branch before it (the first onto
 | 3   | `feat/host-capacity`       | -                   | active | Host capacity: admits new turns only while the machine has headroom, and shows waiting turns as Queued. Upstream ships the memory and load warnings themselves (#44713, #44714).         |
 | 4   | `feat/multi-repo-projects` | pipelines           | active | Multi-repo projects: upstream's open PR series #35921, #35923, #35924, #35925 (one commit each), their schema moved into `MultiRepoSchema.ts`, plus Pipelines glue and a desktop SSH-agent fix. |
 | 5   | `feat/no-telemetry`        | -                   | active | Tracking-free fork: no product analytics, relay tracing or mobile crash reports, and builds without T3 Connect (relay, Clerk sign-in, hosted tracing). Machines connect over Tailscale. |
+| 6   | `feat/j3-releases`         | -                   | active | J3 Code releases and this weekly run: `.github/workflows/fork-release.yml`, `.github/workflows/fork-update.yml` and `fork/` (rebrand, macOS re-signing, icons). Adds files only. |
 
 "Needs" lists the branches whose code it builds on. Every active branch is rebased onto the one
 before it in this order anyway, so the whole stack stands or falls together.
@@ -45,7 +45,7 @@ report with its reason. Only Jan parks or unparks a branch, by editing this tabl
 
 ### Fork points
 
-Each branch's own commits start at its fork point, kept as the local ref
+Each branch's own commits start at its fork point, kept on `origin` as the ref
 `refs/fork-base/<branch>` (for example `refs/fork-base/feat/linear`). It is the commit the
 branch's own commits sit on: the tip of the branch it was last rebased onto. Never derive it from
 `origin/<parent>`, which may already have moved. If a fork-point ref is missing, fail the run
@@ -53,8 +53,8 @@ branch's own commits sit on: the tip of the branch it was last rebased onto. Nev
 
 ## Checks
 
-"Checks" means, in the checkout: `pnpm install --frozen-lockfile`, then
-`pnpm exec vp run check:changed upstream/main`. Failures that need a browser the host lacks
+"Checks" means, in the checkout: `vp install`, then `vp run check:changed upstream/main`.
+Failures that need a browser the runner lacks
 (Playwright Chromium: `Executable doesn't exist at .../chromium_headless_shell-...`) are known and
 unrelated. So is an `unused patches` failure that is not `ERR_PNPM_UNUSED_PATCH` (that step resolves
 without the lockfile, so new registry releases can trip a peer-dependency check). Any other
@@ -66,13 +66,10 @@ text. The fork adds MCP tools, so after a rebase it is often wrong; when
 
 ## Steps
 
-1. If the working tree has uncommitted changes, or the branch is not `main`, skip the rest of this
-   file and say so in the report. Never stash, reset or discard work.
-2. `git fetch --multiple upstream origin`. Agents land work by pushing feature branches to
-   `origin`, so bring each local feature branch up to its `origin` copy: if the local branch does
-   not exist yet, create it with `git branch <branch> origin/<branch>`; if it is an ancestor of
-   `origin/<branch>`, `git branch -f <branch> origin/<branch>`. If a local branch has commits that
-   `origin` lacks, fail the run (see "Failing the run"); never drop its commits.
+1. If the working tree has uncommitted changes, or the branch is not `main`, fail the run. Never
+   stash, reset or discard work.
+2. Agents land work by pushing feature branches to `origin`. Create each local feature branch
+   from its `origin` copy: `git branch <branch> origin/<branch>`.
 3. Rebase each active branch, in table order. Keep a variable `base`, starting at `upstream/main`;
    it is always the tip of the previous branch in the table. For each active branch `B`:
    1. Note `old=$(git rev-parse B)` and `fork=$(git rev-parse refs/fork-base/B)`.
@@ -88,17 +85,19 @@ text. The fork adds MCP tools, so after a rebase it is often wrong; when
       If a conflict is beyond a confident fix, or the conflicts are so large that resolving them
       means rewriting the feature, `git rebase --abort` and fail the run (3.6).
    4. Run the checks on `B`. Fix failures caused by `B`'s code on `B`, matching the surrounding
-      code, and commit them as `fix(<pipelines|linear|host-capacity|multi-repo>): build on latest
+      code, and commit them as `fix(<pipelines|linear|host-capacity|multi-repo|no-telemetry|j3-releases>): build on latest
       upstream main`. Failures in an earlier branch's code mean that branch's fix is missing: fix
       it there, then rebase `B` again. If `B` cannot be made green, fail the run (3.6).
    5. `B` is done: `git update-ref refs/fork-base/B <tip of base>` (the commit you rebased onto),
-      push it right away (`--force-with-lease=B:<sha of origin/B>`), and set `base=B`. If the
+      push both right away (`git push --force-with-lease=B:<sha of origin/B> origin B` and
+      `git push --force origin refs/fork-base/B`), and set `base=B`. If the
       lease is rejected, someone pushed to `B` meanwhile: do not force; reset `B` to `old`,
       restore `refs/fork-base/B` to `fork`, and fail the run (3.6) with that reason.
    6. Failing the run (also for the cases named above): `git checkout main`, `git branch -f B
       "$old"`, keep `refs/fork-base/B` at `fork`, and save the work as
       `refs/wip/<YYYY-MM-DD>/<B with / replaced by ->` (`git update-ref ... "$old"`; keep a partial
-      port as `<same name>-rebase-attempt`). Stop right here: do not rebase later branches, do not
+      port as `<same name>-rebase-attempt`) and push those refs to `origin`, since the runner is
+      thrown away. Stop right here: do not rebase later branches, do not
       push `main`, do not continue to step 4. Branches already pushed earlier in this run stay as
       they are. Then see "Failing the run".
 
@@ -137,9 +136,9 @@ text. The fork adds MCP tools, so after a rebase it is often wrong; when
 4. Rebuild `main` from the full stack.
    1. Make sure nobody committed to `main` directly: every commit in `origin/main` must be in
       `upstream/main`, a feature branch, or a ref you saved this run
-      (`git log origin/main --not upstream/main <all feature branches> refs/wip/` prints nothing,
-      where `refs/wip/` stands for the refs saved under it, e.g. `--glob=refs/wip/*`). If something
-      shows up, stop and report it instead of overwriting it.
+      (`git log origin/main --not upstream/main <all feature branches> --glob=refs/wip/*` prints
+      nothing). If something shows up, fail the run and name the commits instead of overwriting
+      them.
    2. The active branches form one stack, so `main` is the last of them:
       `git checkout main && git reset --hard <base>` (with `base` from step 3, the tip of the last
       branch in the table). If that equals `origin/main`, report "main unchanged" and stop here.
@@ -155,10 +154,29 @@ text. The fork adds MCP tools, so after a rebase it is often wrong; when
 ## Failing the run
 
 A failed run is an error, not a degraded success. It leaves `origin/main` exactly as it was, so no
-machine installs something with features missing. Skip the laptop installs and the host update
-(`scheduled-update-worker.md` sections 3 and 4), and make the report's first line
-`FAILED: <branch> <what failed>` followed by where the saved work is (the `refs/wip/...` ref) and
-what a human or agent has to do next. Do not end the run as if it had succeeded.
+J3 Code release ships with features missing. The report's first line is
+`FAILED: <branch> <what failed>`; the rest says where the saved work is (the `refs/wip/...` ref)
+and what a human or agent has to do next. The workflow then fails and notifies Jan.
+
+## Report
+
+Write it to the file the workflow names. The first line is exactly one of
+`OK: main pushed <short sha>`, `OK: main unchanged at <short sha>` or
+`FAILED: <branch> <what failed>`. Then one short line each:
+
+- **Upstream**: how many upstream commits came in, and which touch areas the feature branches
+  use (Pipelines: orchestration, thread shells, sidebar, MCP toolkit, settings, mobile threads;
+  Linear: upstream's Issues, thread launch and worktrees, composer context; multi-repo:
+  projects/settings, checkpointing, worktrees/TaskFolders, diff/review, Git actions, provider
+  adapters, mobile review/Git; host capacity: resource telemetry/HostResources, agent scope, run
+  admission and the run queue, settings, sidebar, mobile home; no-telemetry: analytics/telemetry,
+  relay tracing, mobile observability, build public config).
+- **Rebase**: per feature branch: rebased and pushed (new short SHA), unchanged, failed (why, and
+  the `refs/wip/...` ref its work was saved under) or parked. For rebased ones, conflicts and how
+  you resolved them, fixes you committed and check results. Give the state of #35921, #35923,
+  #35924 and #35925 (multi-repo).
+- **Work branches**: the branches on `origin` other than the fork's own, or "none".
+- **Main**: unchanged at `<sha>` or pushed `<sha>`. After a failure: "unchanged, run failed".
 
 ## Schema rule
 

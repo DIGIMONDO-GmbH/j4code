@@ -1,9 +1,13 @@
 # Set up a Mac to run the T3 Code fork
 
 Set up this Mac to run my T3 Code fork desktop app. This branch (`fork-tools`) holds the files.
-The app is built from `main` (upstream plus the fork's feature branches), which t3-worker rebuilds
-once a week, on Sundays (`scheduled-update-worker.md`). After each rebuild, t3-worker starts a chat on every
-Mac in its table that installs `main` (`install-laptop.md`). Work locally on this machine.
+> **Superseded for the desktop app:** GitHub Actions now rebuilds `main` every Sunday
+> (`rebuild-main.md`) and publishes it as **J3 Code** on the fork's
+> [Releases](https://github.com/DIGIMONDO-GmbH/t3code/releases), which updates itself. Install that
+> instead of building here. Nothing starts `install-laptop.md` any more; run it by hand if you
+> still need a source build or the iOS publish.
+
+The app is built from `main` (upstream plus the fork's feature branches). Work locally on this machine.
 
 Rules:
 
