@@ -2,8 +2,8 @@
 
 Set up this Mac to run my T3 Code fork desktop app. This branch (`fork-tools`) holds the files.
 > **Superseded for the desktop app:** GitHub Actions now rebuilds `main` every Sunday
-> (`rebuild-main.md`) and publishes it as **J3 Code** on the fork's
-> [Releases](https://github.com/DIGIMONDO-GmbH/t3code/releases), which updates itself. Install that
+> (`rebuild-main.md`) and publishes it as **J4 Code** on the fork's
+> [Releases](https://github.com/DIGIMONDO-GmbH/j4code/releases), which updates itself. Install that
 > instead of building here. Nothing starts `install-laptop.md` any more; run it by hand if you
 > still need a source build or the iOS publish.
 

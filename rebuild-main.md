@@ -1,12 +1,12 @@
 # T3 Code fork: rebase the feature branches and rebuild main
 
 Run unattended by Claude Code in GitHub Actions (`.github/workflows/fork-update.yml` on `main`,
-from `feat/j3-releases`) every Sunday at 19:00 UTC, or by hand with
-`gh workflow run fork-update.yml -R DIGIMONDO-GmbH/t3code`. It is the only thing that rebases and
+from `feat/j4-releases`) every Sunday at 19:00 UTC, or by hand with
+`gh workflow run fork-update.yml -R DIGIMONDO-GmbH/j4code`. It is the only thing that rebases and
 pushes. Never open a pull request against `pingdotgg/t3code`, never post to its discussions, never
 push to `upstream`.
 
-The workflow starts you in a fresh clone on `main`. `origin` is `DIGIMONDO-GmbH/t3code`, already
+The workflow starts you in a fresh clone on `main`. `origin` is `DIGIMONDO-GmbH/j4code`, already
 authenticated with a token that may push `.github/workflows/` changes; push with plain
 `git push origin <refs>` (use `--force-with-lease=<branch>:<expected sha>` for each force-pushed
 branch). `upstream` is `pingdotgg/t3code`. Every `origin` branch and every `refs/fork-base/*` ref
@@ -35,7 +35,7 @@ In stack order. Each branch is rebased onto the branch before it (the first onto
 | 3   | `feat/host-capacity`       | -                   | active | Host capacity: admits new turns only while the machine has headroom, and shows waiting turns as Queued. Upstream ships the memory and load warnings themselves (#44713, #44714).         |
 | 4   | `feat/multi-repo-projects` | pipelines           | active | Multi-repo projects: upstream's open PR series #35921, #35923, #35924, #35925 (one commit each), their schema moved into `MultiRepoSchema.ts`, plus Pipelines glue and a desktop SSH-agent fix. |
 | 5   | `feat/no-telemetry`        | -                   | active | Tracking-free fork: no product analytics, relay tracing or mobile crash reports, and builds without T3 Connect (relay, Clerk sign-in, hosted tracing). Machines connect over Tailscale. |
-| 6   | `feat/j3-releases`         | -                   | active | J3 Code releases and this weekly run: `.github/workflows/fork-release.yml`, `.github/workflows/fork-update.yml` and `fork/` (rebrand, macOS re-signing, icons). Adds files only. |
+| 6   | `feat/j4-releases`         | -                   | active | J4 Code releases and this weekly run: `.github/workflows/fork-release.yml`, `.github/workflows/fork-update.yml` and `fork/` (rebrand, macOS re-signing, icons). Adds files only. |
 
 "Needs" lists the branches whose code it builds on. Every active branch is rebased onto the one
 before it in this order anyway, so the whole stack stands or falls together.
@@ -85,7 +85,7 @@ text. The fork adds MCP tools, so after a rebase it is often wrong; when
       If a conflict is beyond a confident fix, or the conflicts are so large that resolving them
       means rewriting the feature, `git rebase --abort` and fail the run (3.6).
    4. Run the checks on `B`. Fix failures caused by `B`'s code on `B`, matching the surrounding
-      code, and commit them as `fix(<pipelines|linear|host-capacity|multi-repo|no-telemetry|j3-releases>): build on latest
+      code, and commit them as `fix(<pipelines|linear|host-capacity|multi-repo|no-telemetry|j4-releases>): build on latest
       upstream main`. Failures in an earlier branch's code mean that branch's fix is missing: fix
       it there, then rebase `B` again. If `B` cannot be made green, fail the run (3.6).
    5. `B` is done: `git update-ref refs/fork-base/B <tip of base>` (the commit you rebased onto),
@@ -154,7 +154,7 @@ text. The fork adds MCP tools, so after a rebase it is often wrong; when
 ## Failing the run
 
 A failed run is an error, not a degraded success. It leaves `origin/main` exactly as it was, so no
-J3 Code release ships with features missing. The report's first line is
+J4 Code release ships with features missing. The report's first line is
 `FAILED: <branch> <what failed>`; the rest says where the saved work is (the `refs/wip/...` ref)
 and what a human or agent has to do next. The workflow then fails and notifies Jan.
 

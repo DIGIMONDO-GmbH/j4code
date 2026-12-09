@@ -65,7 +65,7 @@ STAGE="$stage" NAME="$name" URL="$T3_IOS_SOURCE_URL" COMMIT="$commit" \
     const source = {
       name: "T3 Code fork (unofficial)",
       identifier: `${info.CFBundleIdentifier}.source`,
-      subtitle: "Private builds of DIGIMONDO-GmbH/t3code",
+      subtitle: "Private builds of DIGIMONDO-GmbH/j4code",
       iconURL: `${env.URL}/icon.png`,
       apps: [
         {
@@ -73,7 +73,7 @@ STAGE="$stage" NAME="$name" URL="$T3_IOS_SOURCE_URL" COMMIT="$commit" \
           bundleIdentifier: info.CFBundleIdentifier,
           developerName: "jappyjan (unofficial fork)",
           subtitle: "Unofficial build of the T3 Code fork",
-          localizedDescription: "Built from github.com/DIGIMONDO-GmbH/t3code main. Not affiliated with T3 Tools, Inc.",
+          localizedDescription: "Built from github.com/DIGIMONDO-GmbH/j4code main. Not affiliated with T3 Tools, Inc.",
           iconURL: `${env.URL}/icon.png`,
           versions: [
             {
