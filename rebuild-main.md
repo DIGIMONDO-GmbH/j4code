@@ -36,6 +36,7 @@ In stack order. Each branch is rebased onto the branch before it (the first onto
 | 4   | `feat/multi-repo-projects` | pipelines           | active | Multi-repo projects: upstream's open PR series #35921, #35923, #35924, #35925 (one commit each), their schema moved into `MultiRepoSchema.ts`, plus Pipelines glue and a desktop SSH-agent fix. |
 | 5   | `feat/no-telemetry`        | -                   | active | Tracking-free fork: no product analytics, relay tracing or mobile crash reports, and builds without T3 Connect (relay, Clerk sign-in, hosted tracing). Machines connect over Tailscale. |
 | 6   | `feat/j4-releases`         | -                   | active | J4 Code releases and this weekly run: `.github/workflows/fork-release.yml`, `.github/workflows/fork-update.yml` and `fork/` (rebrand, macOS re-signing, icons). Adds files only. |
+| 7   | `feat/html-fullscreen`     | -                   | active | HTML full screen: a chat link to an `.html` file opens in the inline HTML render's full screen dialog (`HtmlFileDialog`), and the render's "Open full screen" button is sticky so it stays on screen on long pages. Web only. |
 
 "Needs" lists the branches whose code it builds on. Every active branch is rebased onto the one
 before it in this order anyway, so the whole stack stands or falls together.
@@ -85,7 +86,7 @@ text. The fork adds MCP tools, so after a rebase it is often wrong; when
       If a conflict is beyond a confident fix, or the conflicts are so large that resolving them
       means rewriting the feature, `git rebase --abort` and fail the run (3.6).
    4. Run the checks on `B`. Fix failures caused by `B`'s code on `B`, matching the surrounding
-      code, and commit them as `fix(<pipelines|linear|host-capacity|multi-repo|no-telemetry|j4-releases>): build on latest
+      code, and commit them as `fix(<pipelines|linear|host-capacity|multi-repo|no-telemetry|j4-releases|html-fullscreen>): build on latest
       upstream main`. Failures in an earlier branch's code mean that branch's fix is missing: fix
       it there, then rebase `B` again. If `B` cannot be made green, fail the run (3.6).
    5. `B` is done: `git update-ref refs/fork-base/B <tip of base>` (the commit you rebased onto),
@@ -170,7 +171,8 @@ Write it to the file the workflow names. The first line is exactly one of
   projects/settings, checkpointing, worktrees/TaskFolders, diff/review, Git actions, provider
   adapters, mobile review/Git; host capacity: resource telemetry/HostResources, agent scope, run
   admission and the run queue, settings, sidebar, mobile home; no-telemetry: analytics/telemetry,
-  relay tracing, mobile observability, build public config).
+  relay tracing, mobile observability, build public config; html-fullscreen: the html_render
+  frame and dialog, chat markdown file links).
 - **Rebase**: per feature branch: rebased and pushed (new short SHA), unchanged, failed (why, and
   the `refs/wip/...` ref its work was saved under) or parked. For rebased ones, conflicts and how
   you resolved them, fixes you committed and check results. Give the state of #35921, #35923,
